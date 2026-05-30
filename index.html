@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-CN" style="height: 100%; margin: 0;">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>4x4 数独</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <style>
+        body { margin: 0; min-height: 100vh; overflow: hidden; overscroll-behavior: none; background: #020617; }
+        #root { min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    <script>
+        var process = { env: { NODE_ENV: 'production' } };
+        function require(name) {
+            if (name === 'react') return window.React;
+            if (name === 'react-dom') return window.ReactDOM;
+            throw new Error('Module not found: ' + name);
+        }
+var AppModule = (() => {
+  var __create = Object.create;
+  var __defProp = Object.defineProperty;
+  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+  var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __getProtoOf = Object.getPrototypeOf;
+  var __hasOwnProp = Object.prototype.hasOwnProperty;
+  var __require = /* @__PURE__ */ ((x) => typeof require !== "undefined" ? require : typeof Proxy !== "undefined" ? new Proxy(x, {
+    get: (a, b) => (typeof require !== "undefined" ? require : a)[b]
+  }) : x)(function(x) {
+    if (typeof require !== "undefined") return require.apply(this, arguments);
+    throw Error('Dynamic require of "' + x + '" is not supported');
+  });
+  var __export = (target, all) => {
+    for (var name in all)
+      __defProp(target, name, { get: all[name], enumerable: true });
+  };
+  var __copyProps = (to, from, except, desc) => {
+    if (from && typeof from === "object" || typeof from === "function") {
+      for (let key of __getOwnPropNames(from))
+        if (!__hasOwnProp.call(to, key) && key !== except)
+          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+    }
+    return to;
+  };
+  var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
+    isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
+    mod
+  ));
+  var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+
+  var App_exports = {};
+  __export(App_exports, {
+    default: () => App
+  });
+
+  var import_react = __toESM(__require("react"), 1);
+
+  var PRNG = class {
+    seed;
+    constructor(seed) {
+      this.seed = seed;
+    }
+    next() {
+      this.seed = (this.seed * 9301 + 49297) % 233280;
+      return this.seed / 233280;
+    }
+  };
+  function generateSudoku(level, difficulty) {
+    const prng = new PRNG(level * 12345);
+    const base = [
+      [1, 2, 3, 4],
+      [3, 4, 1, 2],
+      [2, 1, 4, 3],
+      [4, 3, 2, 1]
+    ];
+    const map = [1, 2, 3, 4];
+    for (let i = map.length - 1; i > 0; i--) {
+      const j = Math.floor(prng.next() * (i + 1));
+      [map[i], map[j]] = [map[j], map[i]];
+    }
+    const solution = base.map((row) => row.map((val) => map[val - 1]));
+    if (prng.next() > 0.5) [solution[0], solution[1]] = [solution[1], solution[0]];
+    if (prng.next() > 0.5) [solution[2], solution[3]] = [solution[3], solution[2]];
+    if (prng.next() > 0.5) {
+      [solution[0], solution[2]] = [solution[2], solution[0]];
+      [solution[1], solution[3]] = [solution[3], solution[1]];
+    }
+    if (prng.next() > 0.5) {
+      for (let i = 0; i < 4; i++) {
+        for (let j = i + 1; j < 4; j++) {
+          [solution[i][j], solution[j][i]] = [solution[j][i], solution[i][j]];
+        }
+      }
+    }
+    let cluesToRemove = 6;
+    if (difficulty === "简单") cluesToRemove = 6 + Math.floor(prng.next() * 3);
+    else if (difficulty === "困难") cluesToRemove = 8 + Math.floor(prng.next() * 3);
+    else if (difficulty === "专家") cluesToRemove = 10 + Math.floor(prng.next() * 3);
+    const initialBoard = solution.map(
+      (row) => row.map((val) => ({ value: val, isGiven: true, isError: false }))
+    );
+    let removed = 0;
+    const attempts = 100;
+    let attempt = 0;
+    while (removed < cluesToRemove && attempt < attempts) {
+      const r = Math.floor(prng.next() * 4);
+      const c = Math.floor(prng.next() * 4);
+      if (initialBoard[r][c].isGiven) {
+        initialBoard[r][c].value = null;
+        initialBoard[r][c].isGiven = false;
+        removed++;
+      }
+      attempt++;
+    }
+    return { initialBoard, solution };
+  }
+  function isBoardFull(board) {
+    return board.every((row) => row.every((cell) => cell.value !== null));
+  }
+  function copyBoard(board) {
+    return board.map((row) => row.map((cell) => ({ ...cell })));
+  }
+
+  var Timer = ({ className }) => import_react.default.createElement("svg", { className, fill: "none", stroke: "currentColor", viewBox: "0 0 24 24", xmlns: "http://www.w3.org/2000/svg" }, import_react.default.createElement("path", { strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: 2, d: "M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" }));
+  var X = ({ className, strokeWidth = 2 }) => import_react.default.createElement("svg", { className, fill: "none", stroke: "currentColor", viewBox: "0 0 24 24", xmlns: "http://www.w3.org/2000/svg" }, import_react.default.createElement("path", { strokeLinecap: "round", strokeLinejoin: "round", strokeWidth, d: "M6 18L18 6M6 6l12 12" }));
+  var DIFFICULTIES = ["简单", "困难", "专家"];
+  var MAX_LEVELS = 200;
+  function Game() {
+    const [level, setLevel] = (0, import_react.useState)(1);
+    const [difficulty, setDifficulty] = (0, import_react.useState)("简单");
+    const [gameState, setGameState] = (0, import_react.useState)(null);
+    const [dragState, setDragState] = (0, import_react.useState)({
+      isDragging: false,
+      num: null,
+      x: 0,
+      y: 0
+    });
+    const boardRef = (0, import_react.useRef)(null);
+    const initGame = (0, import_react.useCallback)((lvl, diff) => {
+      const { initialBoard, solution } = generateSudoku(lvl, diff);
+      setGameState({
+        level: lvl,
+        difficulty: diff,
+        initialBoard: copyBoard(initialBoard),
+        currentBoard: copyBoard(initialBoard),
+        solution,
+        timer: 0,
+        errors: 0,
+        isPaused: false,
+        isComplete: false,
+        history: [copyBoard(initialBoard)],
+        selectedCell: null
+      });
+    }, []);
+    (0, import_react.useEffect)(() => {
+      initGame(level, difficulty);
+    }, [level, difficulty, initGame]);
+    (0, import_react.useEffect)(() => {
+      let interval;
+      if (gameState && !gameState.isPaused && !gameState.isComplete) {
+        interval = setInterval(() => {
+          setGameState((prev) => prev ? { ...prev, timer: prev.timer + 1 } : prev);
+        }, 1e3);
+      }
+      return () => clearInterval(interval);
+    }, [gameState?.isPaused, gameState?.isComplete]);
+    (0, import_react.useEffect)(() => {
+      const handlePointerMove = (e) => {
+        if (dragState.isDragging) {
+          setDragState((prev) => ({ ...prev, x: e.clientX, y: e.clientY }));
+        }
+      };
+      const handlePointerUp = (e) => {
+        if (dragState.isDragging && dragState.num !== null) {
+          const el = document.elementFromPoint(e.clientX, e.clientY);
+          const cellId = el?.getAttribute("data-cell");
+          if (cellId) {
+            const [r, c] = cellId.split("-").map(Number);
+            if (!gameState?.currentBoard[r][c].isGiven) {
+              fillCell(r, c, dragState.num);
+            }
+          }
+          setDragState({ isDragging: false, num: null, x: 0, y: 0 });
+        }
+      };
+      if (dragState.isDragging) {
+        window.addEventListener("pointermove", handlePointerMove);
+        window.addEventListener("pointerup", handlePointerUp);
+        window.addEventListener("pointercancel", handlePointerUp);
+      }
+      return () => {
+        window.removeEventListener("pointermove", handlePointerMove);
+        window.removeEventListener("pointerup", handlePointerUp);
+        window.removeEventListener("pointercancel", handlePointerUp);
+      };
+    }, [dragState.isDragging, dragState.num, gameState?.currentBoard]);
+    const handleCellClick = (r, c) => {
+      if (!gameState || gameState.isPaused || gameState.isComplete) return;
+      if (gameState.currentBoard[r][c].isGiven) return;
+      setGameState((prev) => prev ? { ...prev, selectedCell: { r, c } } : prev);
+    };
+    const handleNumberInput = (num) => {
+      if (!gameState || gameState.isPaused || gameState.isComplete || !gameState.selectedCell) return;
+      const { r, c } = gameState.selectedCell;
+      const currentCell = gameState.currentBoard[r][c];
+      if (currentCell.isGiven) return;
+      fillCell(r, c, num);
+    };
+    const fillCell = (r, c, num) => {
+      setGameState((prev) => {
+        if (!prev) return prev;
+        const newBoard = copyBoard(prev.currentBoard);
+        const isCorrect = prev.solution[r][c] === num;
+        newBoard[r][c] = {
+          value: num,
+          isGiven: false,
+          isError: !isCorrect
+        };
+        const newHistory = [...prev.history, newBoard];
+        const newErrors = prev.errors + (isCorrect ? 0 : 1);
+        let isComplete = false;
+        if (isCorrect && isBoardFull(newBoard)) {
+          const hasErrors = newBoard.some((row) => row.some((cell) => cell.isError));
+          if (!hasErrors) {
+            isComplete = true;
+          }
+        }
+        return {
+          ...prev,
+          currentBoard: newBoard,
+          history: newHistory,
+          errors: newErrors,
+          selectedCell: isCorrect ? null : prev.selectedCell,
+          isComplete
+        };
+      });
+    };
+    const handleErase = () => {
+      if (!gameState || gameState.isPaused || gameState.isComplete || !gameState.selectedCell) return;
+      const { r, c } = gameState.selectedCell;
+      const currentCell = gameState.currentBoard[r][c];
+      if (currentCell.isGiven || currentCell.value === null) return;
+      setGameState((prev) => {
+        if (!prev) return prev;
+        const newBoard = copyBoard(prev.currentBoard);
+        newBoard[r][c] = {
+          value: null,
+          isGiven: false,
+          isError: false
+        };
+        return {
+          ...prev,
+          currentBoard: newBoard,
+          history: [...prev.history, newBoard]
+        };
+      });
+    };
+    const handleUndo = () => {
+      if (!gameState || gameState.isPaused || gameState.isComplete || gameState.history.length <= 1) return;
+      setGameState((prev) => {
+        if (!prev) return prev;
+        const newHistory = prev.history.slice(0, -1);
+        const previousBoard = newHistory[newHistory.length - 1];
+        return {
+          ...prev,
+          history: newHistory,
+          currentBoard: copyBoard(previousBoard)
+        };
+      });
+    };
+    const formatTime = (seconds) => {
+      const m = Math.floor(seconds / 60);
+      const s = seconds % 60;
+      return `${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
+    };
+    const changeLevel = (delta) => {
+      let nextLevel = level + delta;
+      if (nextLevel < 1) nextLevel = 1;
+      if (nextLevel > MAX_LEVELS) nextLevel = MAX_LEVELS;
+      setLevel(nextLevel);
+    };
+    const cycleDifficulty = () => {
+      const idx = DIFFICULTIES.indexOf(difficulty);
+      setDifficulty(DIFFICULTIES[(idx + 1) % DIFFICULTIES.length]);
+    };
+    if (!gameState) return null;
+    return import_react.default.createElement("div", { className: "min-h-screen w-full bg-slate-950 text-slate-100 font-sans flex flex-col items-center sm:justify-center select-none touch-none sm:touch-auto relative overflow-hidden" }, dragState.isDragging && dragState.num !== null && import_react.default.createElement(
+      "div",
+      {
+        className: "fixed pointer-events-none z-50 flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-slate-800 shadow-xl shadow-blue-500/20 text-3xl sm:text-4xl text-blue-500 font-bold opacity-90 scale-110 border border-slate-700",
+        style: { left: dragState.x - 32, top: dragState.y - 32 }
+      },
+      dragState.num
+    ), import_react.default.createElement("div", { className: "w-full h-full sm:h-[720px] sm:w-[400px] sm:bg-slate-900 sm:rounded-[48px] sm:shadow-2xl sm:border sm:border-slate-800 flex flex-col relative overflow-hidden" }, import_react.default.createElement("div", { className: "pt-8 sm:pt-12 px-6 sm:px-8 flex justify-between items-end pb-4 sm:pb-6 shrink-0" }, import_react.default.createElement("div", null, import_react.default.createElement(
+      "h1",
+      {
+        className: "text-2xl font-bold tracking-tight text-white cursor-pointer hover:opacity-80 active:scale-95 transition-all",
+        onClick: cycleDifficulty,
+        title: "点击切换难度"
+      },
+      "4x4 数独"
+    ), import_react.default.createElement("p", { className: "text-xs text-slate-500 uppercase tracking-widest font-semibold mt-1" }, "第 ", gameState.level, " / 200 关")), import_react.default.createElement("div", { className: "text-right" }, import_react.default.createElement("div", { className: "flex items-center gap-2 text-slate-400 text-sm justify-end" }, import_react.default.createElement(Timer, { className: "w-4 h-4" }), import_react.default.createElement("span", { className: "font-mono tabular-nums" }, formatTime(gameState.timer))), import_react.default.createElement("div", { className: "bg-red-500/10 text-red-400 text-[10px] font-bold px-2 py-0.5 rounded border border-red-500/20 mt-1 inline-block uppercase" }, gameState.difficulty, " ", gameState.errors > 0 && import_react.default.createElement("span", { className: "ml-1" }, "| ", import_react.default.createElement(X, { className: "w-3 h-3 inline-block -mt-0.5", strokeWidth: 3 }), " ", gameState.errors)))), import_react.default.createElement("div", { className: "px-6 sm:px-8 flex justify-between items-center mb-6" }, import_react.default.createElement("div", { className: "flex gap-3" }, import_react.default.createElement("button", { onClick: handleUndo, className: "w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center text-slate-300 hover:bg-slate-700 active:scale-95 transition-all text-xs font-semibold" }, "←"), import_react.default.createElement("button", { onClick: handleErase, className: "w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center text-slate-300 hover:bg-slate-700 active:scale-95 transition-all text-xs font-bold" }, "X")), import_react.default.createElement("div", { className: "flex items-center gap-2" }, import_react.default.createElement(
+      "button",
+      {
+        onClick: () => setGameState((prev) => prev ? { ...prev, isPaused: !prev.isPaused } : prev),
+        className: `text-[10px] uppercase font-bold py-1 px-3 rounded-full transition-colors ${gameState.isPaused ? "bg-orange-500/20 text-orange-400 border border-orange-500/30" : "bg-slate-800 text-slate-400 hover:bg-slate-700"}`
+      },
+      gameState.isPaused ? "已暂停 (继续)" : "暂停"
+    ))), import_react.default.createElement("div", { className: "px-6 sm:px-8 flex-grow flex flex-col z-10", ref: boardRef }, import_react.default.createElement("div", { className: "aspect-square grid grid-cols-4 grid-rows-4 bg-slate-800 p-1 gap-1 rounded-2xl shadow-inner border border-slate-700 relative touch-none" }, gameState.isPaused && import_react.default.createElement("div", { className: "absolute inset-0 bg-slate-900/80 backdrop-blur-sm z-10 flex items-center justify-center rounded-2xl" }, import_react.default.createElement("span", { className: "text-2xl font-bold tracking-widest text-slate-300" }, "PAUSED")), gameState.currentBoard.map(
+      (row, r) => row.map((cell, c) => {
+        const isSelected = gameState.selectedCell?.r === r && gameState.selectedCell?.c === c;
+        const isRelated = !isSelected && gameState.selectedCell && (gameState.selectedCell.r === r || gameState.selectedCell.c === c || Math.floor(gameState.selectedCell.r / 2) === Math.floor(r / 2) && Math.floor(gameState.selectedCell.c / 2) === Math.floor(c / 2));
+        let bgClass = "bg-slate-900";
+        if (isSelected) bgClass = "bg-slate-900 border-2 border-blue-500 ring-4 ring-blue-500/20 z-10";
+        else if (cell.isError) bgClass = "bg-slate-700/30";
+        else if (isRelated) bgClass = "bg-slate-800";
+        let textClass = "text-slate-500";
+        if (cell.isGiven) textClass = "text-slate-300";
+        else if (cell.isError) textClass = "text-red-400";
+        else if (cell.value !== null) textClass = "text-blue-400";
+        const marginClass = `${r === 1 ? "mb-0.5 " : ""}${c === 1 ? "mr-0.5 " : ""}`.trim();
+        return import_react.default.createElement(
+          "div",
+          {
+            key: `${r}-${c}`,
+            "data-cell": `${r}-${c}`,
+            onClick: () => handleCellClick(r, c),
+            className: `rounded flex items-center justify-center text-3xl sm:text-4xl font-semibold cursor-pointer transition-all ${bgClass} ${textClass} ${marginClass}`
+          },
+          cell.value !== null ? cell.value : ""
+        );
+      })
+    )), import_react.default.createElement("p", { className: "text-center mt-4 text-[11px] text-slate-500 italic" }, "点击空格，再选择下方数字。也可拖拽填入。")), gameState.isComplete && import_react.default.createElement("div", { className: "absolute inset-0 bg-slate-950/80 backdrop-blur-sm flex justify-center items-center z-30" }, import_react.default.createElement("div", { className: "bg-slate-900 border border-slate-700 p-8 rounded-3xl flex flex-col items-center shadow-2xl max-w-[80%] text-center" }, import_react.default.createElement("h2", { className: "text-2xl font-bold mb-2 text-white" }, "过关!"), import_react.default.createElement("p", { className: "text-slate-400 text-sm mb-6" }, "耗时: ", formatTime(gameState.timer), " | 错误: ", gameState.errors), import_react.default.createElement(
+      "button",
+      {
+        onClick: () => changeLevel(1),
+        className: "px-6 py-3 bg-blue-600 text-white rounded-xl font-bold shadow-lg shadow-blue-600/30 hover:bg-blue-500 transition-colors active:scale-95"
+      },
+      "下一关"
+    ))), import_react.default.createElement("div", { className: "pb-8 sm:pb-12 px-6 sm:px-8 mt-6 shrink-0" }, import_react.default.createElement("div", { className: "grid grid-cols-4 gap-3" }, [1, 2, 3, 4].map((num) => import_react.default.createElement(
+      "button",
+      {
+        key: num,
+        onClick: () => handleNumberInput(num),
+        onPointerDown: (e) => {
+          if (e.isPrimary) {
+            e.currentTarget.releasePointerCapture(e.pointerId);
+            setDragState({ isDragging: true, num, x: e.clientX, y: e.clientY });
+          }
+        },
+        className: `h-16 bg-slate-800 border border-slate-700 rounded-2xl flex items-center justify-center text-2xl font-bold text-white shadow-lg transition-transform ${dragState.isDragging && dragState.num === num ? "opacity-50" : "active:scale-95"}`,
+        style: { touchAction: "none" }
+      },
+      num
+    ))), import_react.default.createElement("button", { className: "w-full mt-8 bg-[#07C160] hover:bg-[#06ad56] text-white font-bold py-4 rounded-2xl flex items-center justify-center gap-2 transition-colors active:scale-95" }, import_react.default.createElement("svg", { className: "w-5 h-5", fill: "currentColor", viewBox: "0 0 24 24" }, import_react.default.createElement("path", { d: "M12 2C6.477 2 2 5.86 2 10.6c0 2.71 1.44 5.12 3.69 6.69l-.69 2.52 2.65-1.39c.75.22 1.54.34 2.35.34 5.523 0 10-3.86 10-8.6S17.523 2 12 2zm3.83 10.15l-1.37-1.37-2.46 2.46-1.37-1.37 3.83-3.83 1.37 1.37-2.46 2.46 1.37 1.37 1.09-1.09z" })), "分享给微信好友")), import_react.default.createElement("div", { className: "absolute bottom-2 left-1/2 -translate-x-1/2 w-32 h-1 bg-slate-700 rounded-full opacity-50" })));
+  }
+
+  function App() {
+    return React.createElement(Game, null);
+  }
+  return __toCommonJS(App_exports);
+})();
+        const root = window.ReactDOM.createRoot(document.getElementById('root'));
+        root.render(window.React.createElement(AppModule.default));
+    </script>
+</body>
+</html>
